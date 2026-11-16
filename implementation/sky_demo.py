@@ -221,7 +221,7 @@ def main():
         report = get_sky_report(args.location, args.at)
     except DemoError as exc:
         parser.exit(2, f"error: {exc}\n")
-
+'''
     print(f"Location: {report['label']} ({report['latitude']:.4f}, {report['longitude']:.4f})")
     print(f"Sky at: {report['instant']:%Y-%m-%d %H:%M:%S} UTC")
     print(f"Constellation reference points above horizon: {len(report['visible'])} of {report['constellation_count']}")
@@ -236,7 +236,7 @@ def main():
             print(f"  {event}: no event on this date")
     print("Sources: Open-Meteo (place names), USNO (sidereal time and Moon events), d3-celestial via GitHub (constellation points).")
     print("Note: Constellation points are approximate; daylight, weather, obstructions, and constellation edges are not checked.")
-
+'''
 
 if __name__ == "__main__":
     main()

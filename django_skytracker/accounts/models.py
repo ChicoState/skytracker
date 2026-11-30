@@ -36,6 +36,28 @@ class User(AbstractUser):
         return self.email
 
 
+class SecurityQuestionAnswer(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="security_answers")
+    question_key = models.CharField(max_length=40)
+    answer_hash = models.CharField(max_length=128)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=("user", "question_key"),
+                name="accounts_security_answer_user_question_unique",
+            ),
+        ]
+
+
+class RecoveryCode(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="recovery_codes")
+    code_hash = models.CharField(max_length=128)
+    used_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
 class SavedEvent(models.Model):
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL,

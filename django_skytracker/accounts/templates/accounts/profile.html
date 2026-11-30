@@ -10,4 +10,17 @@
     {{ form.as_p }}
     <button type="submit">Save settings</button>
   </form>
+  {% if recovery_codes %}
+    <h2>Save your recovery codes</h2>
+    <p>These codes are shown once. Store them somewhere safe.</p>
+    <ul>{% for code in recovery_codes %}<li><code>{{ code }}</code></li>{% endfor %}</ul>
+  {% endif %}
+  <h2>Security questions</h2>
+  <p>Optional: configure three curated questions. You will need two correct answers to recover your account.</p>
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="form_type" value="security">
+    {{ security_form.as_p }}
+    <button type="submit">Save security questions</button>
+  </form>
 {% endblock %}

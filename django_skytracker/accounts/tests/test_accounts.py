@@ -1,7 +1,7 @@
 from django.test import TestCase
 from django.urls import reverse
 
-from accounts.models import Location, User
+from accounts.models import Location, SecurityQuestionAnswer, User
 from accounts.models import SavedEvent
 
 
@@ -88,6 +88,55 @@ class AccountFlowTests(TestCase):
         user.refresh_from_db()
         self.assertEqual(user.timezone, "America/Denver")
         self.assertTrue(user.email_notifications)
+
+    def test_authenticated_person_cannot_change_their_email(self):
+        user = User.objects.create_user(
+            email="sky@example.com", password="A-strong-password-123", **self.account_details
+        )
+        self.client.force_login(user)
+
+        response = self.client.post(
+            reverse("accounts:profile"),
+            {
+                "email": "changed@example.com",
+                "first_name": "Sky",
+                "last_name": "Watcher",
+                "timezone": "UTC",
+                "zip_code": "98101",
+                "birth_date": "2000-05-12",
+            },
+        )
+
+        self.assertRedirects(response, reverse("accounts:profile"))
+        user.refresh_from_db()
+        self.assertEqual(user.email, "sky@example.com")
+
+    def test_authenticated_person_can_configure_three_curated_security_questions(self):
+        user = User.objects.create_user(
+            email="sky@example.com", password="A-strong-password-123", **self.account_details
+        )
+        self.client.force_login(user)
+
+        response = self.client.post(
+            reverse("accounts:profile"),
+            {
+                "form_type": "security",
+                "current_password": "A-strong-password-123",
+                "question_1": "first_pet",
+                "answer_1": "Mittens",
+                "question_2": "birth_city",
+                "answer_2": "Seattle",
+                "question_3": "favorite_book",
+                "answer_3": "The Hobbit",
+            },
+        )
+
+        self.assertRedirects(response, reverse("accounts:profile"))
+        self.assertEqual(SecurityQuestionAnswer.objects.filter(user=user).count(), 3)
+        self.assertNotEqual(
+            SecurityQuestionAnswer.objects.get(user=user, question_key="first_pet").answer_hash,
+            "Mittens",
+        )
 
     def test_signup_requires_zip_code_and_birth_date(self):
         response = self.client.post(

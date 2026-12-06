@@ -1,0 +1,31 @@
+name: Django tests
+
+on:
+  push:
+    branches: [main, looksMaxxing]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Build and verify with Docker Compose
+        run: |
+          cp .env.example .env
+          docker compose up --build -d
+          docker compose exec -T server python manage.py migrate --noinput
+          docker compose exec -T server python manage.py check
+          docker compose exec -T server python manage.py makemigrations --check --dry-run
+          docker compose exec -T server python manage.py test
+      - name: Test JavaScript
+        run: node --test django_skytracker/tests/test_constellation_filters.js
+      - name: Show service logs on failure
+        if: failure()
+        run: docker compose logs --no-color

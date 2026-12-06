@@ -1,23 +1,27 @@
-{% extends "accounts/base.html" %}
-
-{% block title %}Locations | SkyTracker{% endblock %}
-
+{% extends "accounts/settings_base.html" %}
+{% block title %}Saved locations | SkyTracker{% endblock %}
 {% block content %}
-  <h1>Your locations</h1>
-  <p><a href="{% url 'accounts:location_create' %}">Add a location</a></p>
-  {% if locations %}
-    <ul>
-      {% for location in locations %}
-        <li>
-          <strong>{{ location.label }}</strong> — {{ location.latitude }}, {{ location.longitude }} ({{ location.timezone }})
-          <a href="{% url 'accounts:location_edit' location.pk %}">Edit</a>
-          <form method="post" action="{% url 'accounts:location_delete' location.pk %}" style="display:inline">
-            {% csrf_token %}<button type="submit">Delete</button>
-          </form>
-        </li>
-      {% endfor %}
-    </ul>
-  {% else %}
-    <p>No saved locations yet. Add one to get local event times.</p>
-  {% endif %}
+<h1>Saved locations</h1>
+<p>SkyTracker uses your default location for local events. If you have no default, it uses your profile ZIP code.</p>
+<p><a class="button" href="{% url 'accounts:location_create' %}">Add a location</a></p>
+{% for location in locations %}
+  <section class="panel">
+    <h2>{{ location.label }}</h2>
+    <p class="muted">{{ location.latitude }}, {{ location.longitude }} &middot; {{ location.timezone }}</p>
+    {% if location.is_default %}<p><strong>Default observing location</strong></p>{% endif %}
+    <div class="actions">
+      <a class="button secondary" href="{% url 'accounts:location_edit' location.pk %}">Edit</a>
+      {% if not location.is_default %}
+        <form method="post" action="{% url 'accounts:location_default' location.pk %}">
+          {% csrf_token %}<button class="secondary" type="submit" aria-label="Make {{ location.label }} the default">Make default</button>
+        </form>
+      {% endif %}
+      <form method="post" action="{% url 'accounts:location_delete' location.pk %}">
+        {% csrf_token %}<button class="secondary danger-link" type="submit" aria-label="Delete {{ location.label }}">Delete</button>
+      </form>
+    </div>
+  </section>
+{% empty %}
+  <section class="panel"><p>You have no saved locations. Add a place you observe from to reuse it for local events.</p></section>
+{% endfor %}
 {% endblock %}

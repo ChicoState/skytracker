@@ -1,0 +1,11 @@
+{% extends "accounts/base.html" %}
+{% block layout_class %}settings-layout{% endblock %}
+{% block account_nav %}
+<nav class="settings-nav" aria-label="Account settings">
+  <a href="{% url 'accounts:profile' %}#profile">Profile</a>
+  <a href="{% url 'accounts:security' %}">Security</a>
+  <a href="{% url 'accounts:locations' %}">Saved locations</a>
+  <a href="{% url 'accounts:profile' %}#preferences">Preferences</a>
+  <a href="{% url 'accounts:profile' %}#privacy">Privacy</a>
+</nav>
+{% endblock %}

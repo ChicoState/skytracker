@@ -1,12 +1,26 @@
-{% extends "accounts/base.html" %}
-
+{% extends "accounts/settings_base.html" %}
 {% block title %}{{ title }} | SkyTracker{% endblock %}
-
 {% block content %}
-  <h1>{{ title }}</h1>
+<h1>{{ title }}</h1>
+{% if lookup %}
+  <section class="panel">
+    <h2>Find by ZIP code</h2>
+    <form method="post">
+      {% csrf_token %}
+      {{ lookup.as_p }}
+      <button class="secondary" name="action" value="lookup" type="submit">Look up ZIP code</button>
+    </form>
+  </section>
+{% endif %}
+<section class="panel">
+  <h2>Location details</h2>
   <form method="post">
     {% csrf_token %}
     {{ form.as_p }}
-    <button type="submit">Save location</button>
+    <div class="actions">
+      <button type="submit">Save location</button>
+      <a href="{% url 'accounts:locations' %}">Cancel</a>
+    </div>
   </form>
+</section>
 {% endblock %}

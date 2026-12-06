@@ -1,7 +1,9 @@
+from decimal import Decimal
+
 from django.test import TestCase
 from django.urls import reverse
 
-from accounts.models import Location, SecurityQuestionAnswer, User
+from accounts.models import Location, User
 from accounts.models import SavedEvent
 
 
@@ -24,7 +26,13 @@ class AccountFlowTests(TestCase):
             },
         )
 
-        self.assertRedirects(response, reverse("accounts:profile"))
+        self.assertContains(response, "Save your recovery codes")
+        self.assertEqual(len(response.context["recovery_codes"]), 10)
+        self.assertIn("no-store", response["Cache-Control"])
+        self.assertNotIn("new_recovery_codes", self.client.session)
+        later = self.client.get(reverse("accounts:security"))
+        for code in response.context["recovery_codes"]:
+            self.assertNotContains(later, code)
         user = User.objects.get(email="sky@example.com")
         self.assertTrue(user.check_password("A-strong-password-123"))
         self.assertEqual(user.timezone, "America/Los_Angeles")
@@ -110,33 +118,6 @@ class AccountFlowTests(TestCase):
         self.assertRedirects(response, reverse("accounts:profile"))
         user.refresh_from_db()
         self.assertEqual(user.email, "sky@example.com")
-
-    def test_authenticated_person_can_configure_three_curated_security_questions(self):
-        user = User.objects.create_user(
-            email="sky@example.com", password="A-strong-password-123", **self.account_details
-        )
-        self.client.force_login(user)
-
-        response = self.client.post(
-            reverse("accounts:profile"),
-            {
-                "form_type": "security",
-                "current_password": "A-strong-password-123",
-                "question_1": "first_pet",
-                "answer_1": "Mittens",
-                "question_2": "birth_city",
-                "answer_2": "Seattle",
-                "question_3": "favorite_book",
-                "answer_3": "The Hobbit",
-            },
-        )
-
-        self.assertRedirects(response, reverse("accounts:profile"))
-        self.assertEqual(SecurityQuestionAnswer.objects.filter(user=user).count(), 3)
-        self.assertNotEqual(
-            SecurityQuestionAnswer.objects.get(user=user, question_key="first_pet").answer_hash,
-            "Mittens",
-        )
 
     def test_signup_requires_zip_code_and_birth_date(self):
         response = self.client.post(
@@ -235,7 +216,7 @@ class AccountFlowTests(TestCase):
         self.assertRedirects(response, reverse("accounts:locations"))
         location = Location.objects.get(owner=user)
         self.assertEqual(location.label, "Home")
-        self.assertEqual(str(location.latitude), "39.7285")
+        self.assertEqual(location.latitude, Decimal("39.7285"))
 
     def test_location_management_is_owner_scoped(self):
         owner = User.objects.create_user(

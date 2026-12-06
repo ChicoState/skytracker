@@ -23,7 +23,7 @@ def fetch_json(url):
 
 
 def geocode_zip(zip_code):
-    query = urlencode({"postalcode": zip_code, "countrycode": "US", "count": 1, "language": "en", "format": "json"})
+    query = urlencode({"name": zip_code, "countryCode": "US", "count": 1, "language": "en", "format": "json"})
     payload = fetch_json(f"{GEOCODING_URL}?{query}")
     results = payload.get("results")
     if not isinstance(results, list) or not results:

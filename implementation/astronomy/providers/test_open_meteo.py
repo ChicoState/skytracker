@@ -1,5 +1,6 @@
 import unittest
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlparse
 
 from implementation.astronomy.models import ProviderError
 from implementation.astronomy.providers.open_meteo import geocode_zip
@@ -20,9 +21,12 @@ class OpenMeteoTests(unittest.TestCase):
         with patch(
             "implementation.astronomy.providers.open_meteo.fetch_json",
             return_value=payload,
-        ):
+        ) as fetch:
             location = geocode_zip("98101")
 
+        query = parse_qs(urlparse(fetch.call_args.args[0]).query)
+        self.assertEqual(query["name"], ["98101"])
+        self.assertEqual(query["countryCode"], ["US"])
         self.assertEqual(location.label, "Seattle")
         self.assertEqual(location.latitude, 47.6062)
         self.assertEqual(location.longitude, -122.3321)

@@ -1,18 +1,20 @@
+{% load static %}
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="{{ user.theme|default:'system' }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sky Tracker demo</title>
+  <link rel="stylesheet" href="{% static 'skytracker/account-theme.css' %}">
   <style>
     body { max-width: 70rem; margin: 2rem auto; padding: 0 1rem; font: 1rem/1.5 system-ui, sans-serif; }
     form { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0; }
     label { width: 100%; }
     input { flex: 1 1 14rem; padding: .4rem; font: inherit; }
     button { padding: .4rem .8rem; font: inherit; }
-    .error { color: #a00000; }
+    .error { color: var(--sky-danger); }
     li { margin: .15rem 0; }
-    small { color: #444; }
+    small { color: var(--sky-muted); }
     .constellation-results { display: grid; grid-template-columns: minmax(15rem, 20rem) 1fr; gap: 1.5rem; align-items: start; }
     @media (max-width: 44rem) { .constellation-results { grid-template-columns: 1fr; } }
   </style>
@@ -20,7 +22,7 @@
 <body>
   <nav aria-label="Account navigation">
     {% if user.is_authenticated %}
-      <a href="{% url 'accounts:profile' %}">Profile</a>
+      <a href="{% url 'accounts:profile' %}">Account</a>
       <a href="{% url 'accounts:saved_events' %}">Saved events</a>
       <form method="post" action="{% url 'accounts:logout' %}" style="display:inline">
         {% csrf_token %}
@@ -39,7 +41,7 @@
         <select id="location_id" name="location_id">
           <option value="">Choose a location</option>
           {% for location in locations %}
-            <option value="{{ location.pk }}" {% if selected_location_id == location.pk|stringformat:"s" %}selected{% endif %}>{{ location.label }}</option>
+            <option value="{{ location.pk }}" {% if selected_location_id == location.pk|stringformat:"s" or not selected_location_id and location.is_default %}selected{% endif %}>{{ location.label }}{% if location.is_default %} (default){% endif %}</option>
           {% endfor %}
         </select>
         <button type="submit">Show local events</button>

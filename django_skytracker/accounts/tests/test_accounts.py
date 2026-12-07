@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.test import TestCase
 from django.urls import reverse
 
@@ -24,7 +26,13 @@ class AccountFlowTests(TestCase):
             },
         )
 
-        self.assertRedirects(response, reverse("accounts:profile"))
+        self.assertContains(response, "Save your recovery codes")
+        self.assertEqual(len(response.context["recovery_codes"]), 10)
+        self.assertIn("no-store", response["Cache-Control"])
+        self.assertNotIn("new_recovery_codes", self.client.session)
+        later = self.client.get(reverse("accounts:security"))
+        for code in response.context["recovery_codes"]:
+            self.assertNotContains(later, code)
         user = User.objects.get(email="sky@example.com")
         self.assertTrue(user.check_password("A-strong-password-123"))
         self.assertEqual(user.timezone, "America/Los_Angeles")
@@ -88,6 +96,28 @@ class AccountFlowTests(TestCase):
         user.refresh_from_db()
         self.assertEqual(user.timezone, "America/Denver")
         self.assertTrue(user.email_notifications)
+
+    def test_authenticated_person_cannot_change_their_email(self):
+        user = User.objects.create_user(
+            email="sky@example.com", password="A-strong-password-123", **self.account_details
+        )
+        self.client.force_login(user)
+
+        response = self.client.post(
+            reverse("accounts:profile"),
+            {
+                "email": "changed@example.com",
+                "first_name": "Sky",
+                "last_name": "Watcher",
+                "timezone": "UTC",
+                "zip_code": "98101",
+                "birth_date": "2000-05-12",
+            },
+        )
+
+        self.assertRedirects(response, reverse("accounts:profile"))
+        user.refresh_from_db()
+        self.assertEqual(user.email, "sky@example.com")
 
     def test_signup_requires_zip_code_and_birth_date(self):
         response = self.client.post(
@@ -186,7 +216,7 @@ class AccountFlowTests(TestCase):
         self.assertRedirects(response, reverse("accounts:locations"))
         location = Location.objects.get(owner=user)
         self.assertEqual(location.label, "Home")
-        self.assertEqual(str(location.latitude), "39.7285")
+        self.assertEqual(location.latitude, Decimal("39.7285"))
 
     def test_location_management_is_owner_scoped(self):
         owner = User.objects.create_user(

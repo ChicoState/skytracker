@@ -1,28 +1,40 @@
+{% load static %}
 <!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block title %}SkyTracker{% endblock %}</title>
-  </head>
-  <body>
-    <nav>
+<html lang="en" data-theme="{{ user.theme|default:'system' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}SkyTracker{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'skytracker/account-theme.css' %}">
+  <link rel="stylesheet" href="{% static 'skytracker/accounts.css' %}">
+  <script src="{% static 'skytracker/accounts.js' %}" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <nav aria-label="Site" class="site-nav">
+      <a class="wordmark" href="{% url 'home' %}">SkyTracker</a>
       <a href="{% url 'home' %}">Home</a>
       {% if user.is_authenticated %}
-        <a href="{% url 'accounts:profile' %}">Profile</a>
-        <a href="{% url 'accounts:locations' %}">Locations</a>
+        <a href="{% url 'accounts:profile' %}">Account</a>
         <a href="{% url 'accounts:saved_events' %}">Saved events</a>
         <form method="post" action="{% url 'accounts:logout' %}">
           {% csrf_token %}
-          <button type="submit">Log out</button>
+          <button class="secondary" type="submit">Log out</button>
         </form>
       {% else %}
         <a href="{% url 'accounts:login' %}">Log in</a>
         <a href="{% url 'accounts:signup' %}">Sign up</a>
       {% endif %}
     </nav>
-    <main>
+  </header>
+  <main class="account-layout {% block layout_class %}auth-layout{% endblock %}">
+    {% block account_nav %}{% endblock %}
+    <div class="account-content">
+      {% for message in messages %}
+        <p class="notice {{ message.tags }}" role="{% if 'error' in message.tags %}alert{% else %}status{% endif %}">{{ message }}</p>
+      {% endfor %}
       {% block content %}{% endblock %}
-    </main>
-  </body>
+    </div>
+  </main>
+</body>
 </html>

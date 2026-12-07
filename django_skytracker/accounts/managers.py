@@ -1,8 +1,19 @@
 from django.contrib.auth.base_user import BaseUserManager
+from django.db.models import Value
+from django.db.models.functions import Lower
 
 
 class UserManager(BaseUserManager):
     use_in_migrations = True
+
+    def with_email(self, email):
+        return self.alias(email_lower=Lower("email")).filter(email_lower=Lower(Value(email)))
+
+    def get_by_natural_key(self, email):
+        return self.with_email(email).get()
+
+    async def aget_by_natural_key(self, email):
+        return await self.with_email(email).aget()
 
     def _create_user(self, email, password, **extra_fields):
         if not email:

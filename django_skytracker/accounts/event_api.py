@@ -27,13 +27,16 @@ def _date(value, default):
 def _location(request):
     location_id = request.GET.get("location_id", "").strip()
     if location_id:
-        if not location_id.isdigit():
+        if not location_id.isdecimal() or len(location_id) > 19:
             raise LookupError
         location = Location.objects.filter(owner=request.user, pk=location_id).first()
         if not location:
             raise LookupError
         return location
-    resolved = geocode_zip(request.user.zip_code)
+    default_location = request.user.locations.filter(is_default=True).first()
+    if default_location:
+        return default_location
+    resolved = geocode_zip(request.user.zip_code.split("-")[0])
     return SimpleNamespace(
         label=resolved.label,
         latitude=resolved.latitude,

@@ -22,7 +22,7 @@ def home(request):
         event_location = None
         report_location = city
         if selected_location_id:
-            if not request.user.is_authenticated or not selected_location_id.isdigit():
+            if not request.user.is_authenticated or not selected_location_id.isdecimal() or len(selected_location_id) > 19:
                 context["error"] = "Choose one of your saved locations."
                 return render(request, "sky.html", context)
             event_location = Location.objects.filter(owner=request.user, pk=selected_location_id).first()

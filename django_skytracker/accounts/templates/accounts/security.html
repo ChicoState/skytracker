@@ -1,0 +1,37 @@
+{% extends "accounts/settings_base.html" %}
+{% block title %}Security | SkyTracker{% endblock %}
+{% block content %}
+<h1>Security</h1>
+<section class="panel">
+  <h2>Password</h2>
+  <p>Change your password while staying signed in on this device.</p>
+  <a class="button secondary" href="{% url 'accounts:password_change' %}">Change password</a>
+</section>
+<section class="panel">
+  <h2>Recovery codes</h2>
+  <p><strong>{{ unused_codes }}</strong> unused recovery code{{ unused_codes|pluralize }}.</p>
+  <p>Each code can reset your password once. Creating a new set invalidates all previous codes. Store the new set somewhere private, such as a password manager.</p>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Generate recovery codes</button>
+  </form>
+</section>
+<section class="panel">
+  <h2>Account setup</h2>
+  <ul>
+    <li>{% if profile_complete %}Required profile information is present.{% else %}<a href="{% url 'accounts:profile' %}">Complete your profile</a>.{% endif %}</li>
+    <li>{% if unused_codes %}Recovery codes are available.{% else %}Generate recovery codes to protect account access.{% endif %}</li>
+  </ul>
+</section>
+<section class="panel">
+  <h2>Recent account activity</h2>
+  <ul>
+    {% for entry in activity %}
+      <li>{{ entry.get_action_display }} &middot; <time datetime="{{ entry.created_at|date:'c' }}">{{ entry.created_at|date:"M j, Y, H:i T" }}</time></li>
+    {% empty %}
+      <li>No recent activity.</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}

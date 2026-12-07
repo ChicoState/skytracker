@@ -1,4 +1,5 @@
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta, timezone as datetime_timezone
+import math
 from types import SimpleNamespace
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -21,18 +22,47 @@ def _date(value, default):
     try:
         return date.fromisoformat(value)
     except ValueError:
-        raise ValueError("Dates must use YYYY-MM-DD format.")
+        pass
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise ValueError("Use YYYY-MM-DD or an ISO 8601 timestamp with a timezone.") from exc
+    if parsed.tzinfo is None:
+        raise ValueError("Timestamps must include Z or a UTC offset, such as -07:00.")
+    return parsed.astimezone(datetime_timezone.utc)
+
+
+def _boundary(value, end=False):
+    if isinstance(value, datetime):
+        return value
+    return datetime.combine(value, time.max if end else time.min, tzinfo=datetime_timezone.utc)
 
 
 def _location(request):
     location_id = request.GET.get("location_id", "").strip()
     if location_id:
+        if not request.user.is_authenticated:
+            raise LookupError
         if not location_id.isdigit():
             raise LookupError
         location = Location.objects.filter(owner=request.user, pk=location_id).first()
         if not location:
             raise LookupError
         return location
+    if "latitude" in request.GET or "longitude" in request.GET:
+        try:
+            latitude = float(request.GET.get("latitude", ""))
+            longitude = float(request.GET.get("longitude", ""))
+        except ValueError as exc:
+            raise ValueError("Enter both latitude and longitude as decimal numbers.") from exc
+        if not math.isfinite(latitude) or not -90 <= latitude <= 90:
+            raise ValueError("Latitude must be between -90 and 90 degrees.")
+        if not math.isfinite(longitude) or not -180 <= longitude <= 180:
+            raise ValueError("Longitude must be between -180 and 180 degrees.")
+        return SimpleNamespace(
+            label="Entered coordinates", latitude=latitude, longitude=longitude,
+            timezone=request.GET.get("timezone", "UTC"),
+        )
     resolved = geocode_zip(request.user.zip_code)
     return SimpleNamespace(
         label=resolved.label,
@@ -75,18 +105,29 @@ def _serialize(event, timezone, saved_ids):
 
 
 def events_api(request):
-    if not request.user.is_authenticated:
-        return _error(401, "AUTHENTICATION_REQUIRED", "Sign in to request personal sky events.")
+    if not request.user.is_authenticated and not any(
+        field in request.GET for field in ("latitude", "longitude", "location_id")
+    ):
+        return _error(401, "AUTHENTICATION_REQUIRED", "Provide latitude and longitude, or sign in to use your profile location.")
     try:
-        user_timezone = ZoneInfo(request.user.timezone)
+        user_timezone = ZoneInfo(request.user.timezone if request.user.is_authenticated else request.GET.get("timezone", "UTC"))
         start = _date(request.GET.get("start"), datetime.now(user_timezone).date())
         end = _date(request.GET.get("end"), start + timedelta(days=30))
+        start_time = _boundary(start)
+        end_time = _boundary(end, end=True)
+        if end_time < start_time:
+            raise ValueError("end must not be before start")
+        if (end_time.date() - start_time.date()).days > 31:
+            raise ValueError("Event ranges cannot exceed 32 UTC calendar days")
         event_types = _event_types(request)
         location = _location(request)
         timezone = ZoneInfo(location.timezone)
         events, provider_errors = get_events_for_location(
-            location, start, end, event_types, include_extended=True
+            location, start_time.date(), end_time.date(), event_types, include_extended=True
         )
+        events = [event for event in events if start_time <= event.start_time_utc <= end_time]
+    except OverflowError:
+        return _error(422, "VALIDATION_ERROR", "Date range is outside supported calendar bounds.")
     except (ValueError, ZoneInfoNotFoundError) as exc:
         return _error(422, "VALIDATION_ERROR", str(exc))
     except LookupError:
@@ -97,7 +138,7 @@ def events_api(request):
     saved_ids = set(
         SavedEvent.objects.filter(owner=request.user, event_id__in=[event.external_id for event in events])
         .values_list("event_id", flat=True)
-    )
+    ) if request.user.is_authenticated else set()
     return JsonResponse({
         "location": {
             "label": location.label,

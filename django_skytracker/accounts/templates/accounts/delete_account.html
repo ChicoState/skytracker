@@ -1,0 +1,16 @@
+{% extends "accounts/settings_base.html" %}
+{% block title %}Delete account | SkyTracker{% endblock %}
+{% block content %}
+<section class="panel">
+  <h1>Delete account</h1>
+  <p>Deletion is permanent. Your profile, saved locations, saved events, and recovery credentials will be removed.</p>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <div class="actions">
+      <button class="danger" type="submit">Permanently delete my account</button>
+      <a href="{% url 'accounts:profile' %}#privacy">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

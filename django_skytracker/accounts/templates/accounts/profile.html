@@ -1,13 +1,42 @@
-{% extends "accounts/base.html" %}
-
-{% block title %}Profile | SkyTracker{% endblock %}
-
+{% extends "accounts/settings_base.html" %}
+{% block title %}Account settings | SkyTracker{% endblock %}
 {% block content %}
-  <h1>Your profile</h1>
-  <p><a href="{% url 'accounts:locations' %}">Manage locations</a> · <a href="{% url 'accounts:saved_events' %}">Manage saved events</a></p>
-  <form method="post">
-    {% csrf_token %}
-    {{ form.as_p }}
+<h1>Account settings</h1>
+<form method="post">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  <section class="panel" id="profile" aria-labelledby="profile-heading">
+    <h2 id="profile-heading">Profile</h2>
+    <dl class="account-details">
+      <div><dt>Login email</dt><dd>{{ user.email }}</dd></div>
+      <div><dt>Member since</dt><dd>{{ user.date_joined|date:"M j, Y" }}</dd></div>
+    </dl>
+    <p class="muted">Your email is your login identifier and is read-only.</p>
+    <div class="field-grid">
+      {% include "accounts/field.html" with field=form.first_name %}
+      {% include "accounts/field.html" with field=form.last_name %}
+      {% include "accounts/field.html" with field=form.zip_code %}
+      {% include "accounts/field.html" with field=form.birth_date %}
+    </div>
+  </section>
+  <section class="panel" id="preferences" aria-labelledby="preferences-heading">
+    <h2 id="preferences-heading">Preferences</h2>
+    <div class="field-grid">
+      {% include "accounts/field.html" with field=form.timezone %}
+      {% include "accounts/field.html" with field=form.theme %}
+    </div>
+    <p class="muted">Set your default observing location in <a href="{% url 'accounts:locations' %}">saved locations</a>.</p>
+    {% include "accounts/field.html" with field=form.email_notifications %}
+    <p class="muted">SkyTracker saves this preference. Notification delivery is unavailable.</p>
     <button type="submit">Save settings</button>
-  </form>
+  </section>
+</form>
+<section class="panel" id="privacy" aria-labelledby="privacy-heading">
+  <h2 id="privacy-heading">Privacy</h2>
+  <p>Download your profile, preferences, saved locations, and saved events as JSON.</p>
+  <div class="actions">
+    <a class="button secondary" href="{% url 'accounts:export_account' %}">Download personal data</a>
+    <a class="danger-link" href="{% url 'accounts:delete_account' %}">Delete account</a>
+  </div>
+</section>
 {% endblock %}

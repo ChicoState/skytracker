@@ -1,25 +1,27 @@
-{% extends "accounts/base.html" %}
+{% extends "accounts/settings_base.html" %}
 
 {% block title %}Saved events | SkyTracker{% endblock %}
 
 {% block content %}
   <h1>Your saved events</h1>
-  <form method="post">
+  <form method="post" class="panel">
     {% csrf_token %}
-    {{ form.as_p }}
+    {{ form.non_field_errors }}
+    {% include "accounts/field.html" with field=form.event_id %}
+    {% include "accounts/field.html" with field=form.label %}
     <button type="submit">Save event</button>
   </form>
 
   {% if saved_events %}
     <ul>
       {% for event in saved_events %}
-        <li>
+        <li class="panel">
           {{ event.title|default:event.label|default:event.event_id }}
           {% if event.start_time_utc %}<time datetime="{{ event.start_time_utc|date:'c' }}">{{ event.start_time_utc|date:"D, M j, Y g:i A" }} {{ event.timezone }}</time>{% endif %}
           <small>({{ event.event_id }})</small>
-          <form method="post" action="{% url 'accounts:delete_saved_event' event.pk %}" style="display:inline">
+          <form method="post" action="{% url 'accounts:delete_saved_event' event.pk %}">
             {% csrf_token %}
-            <button type="submit">Delete</button>
+            <button type="submit" class="secondary">Remove saved event</button>
           </form>
         </li>
       {% endfor %}

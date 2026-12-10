@@ -32,6 +32,18 @@ ALLOWED_HOSTS = [
     if host.strip()
 ]
 
+SECURE_SSL_REDIRECT = os.environ.get("DJANGO_HTTPS", "False").lower() == "true"
+SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = SECURE_SSL_REDIRECT
+SECURE_HSTS_SECONDS = int(os.environ.get("DJANGO_HSTS_SECONDS", "0"))
+SECURE_HSTS_INCLUDE_SUBDOMAINS = os.environ.get("DJANGO_HSTS_INCLUDE_SUBDOMAINS", "False").lower() == "true"
+SECURE_HSTS_PRELOAD = os.environ.get("DJANGO_HSTS_PRELOAD", "False").lower() == "true"
+if os.environ.get("DJANGO_TRUST_PROXY_HTTPS", "False").lower() == "true":
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+ACCOUNTS_TRUSTED_PROXY_IPS = {
+    address.strip() for address in os.environ.get("DJANGO_TRUSTED_PROXY_IPS", "").split(",") if address.strip()
+}
+
 
 # Application definition
 
@@ -46,6 +58,7 @@ INSTALLED_APPS = [
 ]
 
 AUTH_USER_MODEL = 'accounts.User'
+AUTHENTICATION_BACKENDS = ["accounts.throttling.ThrottledModelBackend"]
 LOGIN_URL = 'accounts:login'
 LOGIN_REDIRECT_URL = 'accounts:profile'
 LOGOUT_REDIRECT_URL = 'accounts:login'

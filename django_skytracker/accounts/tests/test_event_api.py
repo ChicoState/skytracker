@@ -73,6 +73,16 @@ class EventApiTests(TestCase):
         self.assertEqual(response.status_code, 404)
         self.assertEqual(response.json()["error"]["code"], "LOCATION_NOT_FOUND")
 
+    def test_events_use_the_default_saved_location_unless_another_is_selected(self):
+        default = Location.objects.create(owner=self.user, label="Default", latitude=0, longitude=0, is_default=True)
+        other = Location.objects.create(owner=self.user, label="Explicit", latitude=1, longitude=1)
+        with patch("accounts.event_api.geocode_zip", side_effect=AssertionError("Unexpected geocoding")), patch(
+            "accounts.event_api.get_events_for_location", return_value=([], []),
+        ):
+            self.assertEqual(self.client.get(reverse("events_api")).json()["location"]["label"], default.label)
+            response = self.client.get(reverse("events_api"), {"location_id": other.pk})
+        self.assertEqual(response.json()["location"]["label"], other.label)
+
     def test_saved_event_keeps_calendar_timing(self):
         response = self.client.post(
             reverse("accounts:saved_events"),

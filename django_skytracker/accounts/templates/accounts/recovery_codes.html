@@ -1,0 +1,16 @@
+{% extends "accounts/settings_base.html" %}
+{% block title %}Recovery codes | SkyTracker{% endblock %}
+{% block content %}
+<section class="panel">
+  <h1>Save your recovery codes</h1>
+  <p>Store these codes in a private place, such as a password manager. Each code works once, and this is the only time this set is shown.</p>
+  <ul class="recovery-codes" id="recovery-codes">
+    {% for code in recovery_codes %}<li><code>{{ code }}</code></li>{% endfor %}
+  </ul>
+  <div class="actions">
+    <button class="secondary" type="button" data-copy-codes hidden>Copy codes</button>
+    <a class="button" href="{% url 'accounts:security' %}">Continue to security</a>
+  </div>
+  <p data-copy-status role="status"></p>
+</section>
+{% endblock %}

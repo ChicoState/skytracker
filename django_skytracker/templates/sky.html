@@ -16,6 +16,9 @@
     li { margin: .15rem 0; }
     small { color: var(--sky-muted); }
     .constellation-results { display: grid; grid-template-columns: minmax(15rem, 20rem) 1fr; gap: 1.5rem; align-items: start; }
+    .constellation-name { padding: 0; border: none; background: none; color: var(--sky-link); text-decoration: underline; cursor: pointer; }
+    #photo-popup { max-width: 28rem; background: var(--sky-panel); color: var(--sky-ink); }
+    #photo-popup img { width: 100%; }
     @media (max-width: 44rem) { .constellation-results { grid-template-columns: 1fr; } }
   </style>
 </head>
@@ -71,8 +74,28 @@
             <p data-visible-constellation-empty hidden>No visible constellations match these filters.</p>
           </div>
         </div>
+
+        <dialog id="photo-popup">
+          <h2 id="photo-title"></h2>
+          <img id="photo-image">
+          <p><small>Photo: E. Slawik/NOIRLab/NSF/AURA/M. Zamani (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)</small></p>
+          <button type="button" onclick="document.getElementById('photo-popup').close()">Close</button>
+        </dialog>
+
         {{ filterable_constellations|json_script:"visible-constellations-data" }}
         <script>
+          // Open the popup with the photo of the constellation that was clicked
+          function showPhoto(name) {
+            // Turn the name into the file name, like "Ursa Major" into "ursa-major"
+            const fileName = name.toLowerCase().replace("ö", "o").replace(" ", "-");
+            const image = document.getElementById("photo-image");
+
+            document.getElementById("photo-title").textContent = name;
+            image.src = "{% static 'skytracker/constellations/' %}" + fileName + ".jpg";
+            image.alt = "Photo of " + name + " in the night sky";
+            document.getElementById("photo-popup").showModal();
+          }
+
           (() => {
             const filterRoot = document.querySelector("[data-constellation-filters]");
             const list = document.querySelector("[data-visible-constellation-list]");
@@ -95,7 +118,12 @@
                 if (!constellation) return;
 
                 const item = document.createElement("li");
-                item.textContent = `${constellation.name} — ${Number(constellation.altitude).toFixed(1)}° above the horizon`;
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "constellation-name";
+                button.textContent = constellation.name;
+                button.onclick = () => showPhoto(constellation.name);
+                item.append(button, ` — ${Number(constellation.altitude).toFixed(1)}° above the horizon`);
                 list.append(item);
               });
               emptyMessage.hidden = matches.length > 0;

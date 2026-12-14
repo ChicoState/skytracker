@@ -75,5 +75,62 @@ class SkyDemoTests(unittest.TestCase):
             moon_rise_set(payload)
 
 
+class CoordinateTests(unittest.TestCase):
+    # Good coordinates
+    def test_normal_location(self):
+        self.assertEqual(parse_coordinates("39.7,-121.8"), (39.7, -121.8))
+
+    def test_zero_zero(self):
+        self.assertEqual(parse_coordinates("0,0"), (0, 0))
+
+    def test_extra_spaces_are_ok(self):
+        self.assertEqual(parse_coordinates(" 39.7 , -121.8 "), (39.7, -121.8))
+
+    # Right at the limits
+    def test_largest_allowed_values(self):
+        self.assertEqual(parse_coordinates("90,180"), (90, 180))
+
+    def test_smallest_allowed_values(self):
+        self.assertEqual(parse_coordinates("-90,-180"), (-90, -180))
+
+    # Just past the limits
+    def test_latitude_just_too_big(self):
+        with self.assertRaises(DemoError):
+            parse_coordinates("90.1,0")
+
+    def test_latitude_just_too_small(self):
+        with self.assertRaises(DemoError):
+            parse_coordinates("-90.1,0")
+
+    def test_longitude_just_too_big(self):
+        with self.assertRaises(DemoError):
+            parse_coordinates("0,180.1")
+
+    def test_longitude_just_too_small(self):
+        with self.assertRaises(DemoError):
+            parse_coordinates("0,-180.1")
+
+    # Bad input
+    def test_empty_text(self):
+        with self.assertRaises(DemoError):
+            parse_coordinates("")
+
+    def test_only_one_number(self):
+        with self.assertRaises(DemoError):
+            parse_coordinates("39.7")
+
+    def test_three_numbers(self):
+        with self.assertRaises(DemoError):
+            parse_coordinates("39.7,-121.8,50")
+
+    def test_missing_longitude(self):
+        with self.assertRaises(DemoError):
+            parse_coordinates("39.7,")
+
+    def test_words_instead_of_numbers(self):
+        with self.assertRaises(DemoError):
+            parse_coordinates("north,west")
+
+
 if __name__ == "__main__":
     unittest.main()
